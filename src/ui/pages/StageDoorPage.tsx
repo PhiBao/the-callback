@@ -201,7 +201,7 @@ export function StageDoorPage() {
           </div>
         </section>
 
-        <Footer />
+        <Footer repoUrl="https://github.com/PhiBao/the-callback" />
       </main>
 
       {config && showMobileBar ? (

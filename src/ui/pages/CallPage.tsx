@@ -8,7 +8,7 @@ export function CallPage() {
       <main className="playbill playbill--narrow">
         <Masthead compact rightLabel="Stage door · Browser call" />
         <CallPanel />
-        <Footer />
+        <Footer repoUrl="https://github.com/PhiBao/the-callback" />
       </main>
     </div>
   );

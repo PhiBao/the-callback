@@ -6,6 +6,7 @@
 **Stage door:** +1 804 315 1987  
 **Browser call:** https://the-callback.kiter0211.workers.dev/call  
 **Proof:** https://the-callback.kiter0211.workers.dev/proof  
+**Source:** https://github.com/PhiBao/the-callback  
 **Track:** Twilio Voice AI Hackathon — Track 2: The Voice-First NPC. No partner prizes.
 
 **Concrete result:** In a scripted before/after test, the note was applied in **3/3** treatment calls and **0/3** fresh-caller baseline calls (`evidence/deciding-test/`). The opening-night callback entered `mode: opening` and performed Scene 3 in the local self-call check. Human first-time callers and an independent listener test have **not** been run; see [Verification](#verification).

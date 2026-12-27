@@ -182,7 +182,7 @@ export function ProofPage() {
             <p className="eyebrow">Loading the proof…</p>
           ) : null}
         </section>
-        <Footer />
+        <Footer repoUrl="https://github.com/PhiBao/the-callback" />
       </main>
     </div>
   );

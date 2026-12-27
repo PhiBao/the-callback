@@ -81,7 +81,7 @@ export function PlaybillPage() {
             <div className="skeleton skeleton--line" />
             <div className="skeleton skeleton--button" />
           </section>
-          <Footer />
+          <Footer repoUrl="https://github.com/PhiBao/the-callback" />
         </main>
       </div>
     );
@@ -103,7 +103,7 @@ export function PlaybillPage() {
               Back to the stage door
             </button>
           </section>
-          <Footer />
+          <Footer repoUrl="https://github.com/PhiBao/the-callback" />
         </main>
       </div>
     );
@@ -213,7 +213,7 @@ export function PlaybillPage() {
           not store call recordings. Julian is a fictional AI character.
         </p>
 
-        <Footer />
+        <Footer repoUrl="https://github.com/PhiBao/the-callback" />
       </main>
     </div>
   );
