@@ -33,7 +33,6 @@ import {
   getCallerById,
   getOrCreatePlaybill,
   hasEvent,
-  insertCallback,
   insertNote,
   listNotes,
   markNoteApplied,
@@ -45,6 +44,7 @@ import {
   type CallerRow,
 } from "../db/queries";
 import { sendSms } from "../twilio/outbound";
+import { scheduleCallback } from "./callbacks";
 
 type Phase = "greeting" | "awaiting_note" | "interrupted" | "opening" | "ended";
 
@@ -61,7 +61,7 @@ function isAffirmative(text: string): boolean {
 }
 
 function isNegative(text: string): boolean {
-  return /\b(no|nope|not now|later|stop|wait)\b/i.test(text);
+  return /\b(no|nope|not now|later|stop)\b/i.test(text);
 }
 
 export class CallSession extends DurableObject<Env> {
@@ -85,6 +85,10 @@ export class CallSession extends DurableObject<Env> {
   private maxTimer: ReturnType<typeof setTimeout> | null = null;
   private finalized = false;
   private greetingSentAt: number | null = null;
+  private scenePerformed = false;
+  private noteSavedThisCall = false;
+  private performanceCancelled = false;
+  private lastGroupEntries: Array<{ entry: TranscriptEntry; line: PerformanceLine }> = [];
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -114,7 +118,8 @@ export class CallSession extends DurableObject<Env> {
       void this.onMessage(server, event.data);
     });
     server.addEventListener("close", () => {
-      void this.finalize("completed");
+      const completed = this.scenePerformed && this.noteSavedThisCall;
+      void this.finalize(completed ? "completed" : "abandoned");
     });
     server.addEventListener("error", (event) => {
       console.error(
@@ -167,15 +172,17 @@ export class CallSession extends DurableObject<Env> {
       this.lastVoice = voice;
     }
     sendText(ws, text, true);
-    appendTranscript(this.transcript, {
+    const entry: TranscriptEntry = {
       role: voice,
       text,
+      at: Date.now(),
       sceneId: meta.sceneId,
       lineId: meta.lineId,
       targetLineId: meta.targetLineId,
       noteId: meta.noteId,
       audioTag: meta.audioTag,
-    });
+    };
+    this.transcript.push(entry);
     if (meta.noteId) {
       this.pendingAppliedNotes.push({
         noteId: meta.noteId,
@@ -192,22 +199,75 @@ export class CallSession extends DurableObject<Env> {
       noteId: meta.noteId,
       audioTag: meta.audioTag,
     };
+    this.lastGroupEntries = [{ entry, line: this.lastLine }];
     if (this.greetingSentAt !== null && this.latency.setupToFirstTextMs === undefined) {
       this.latency.setupToFirstTextMs = Date.now() - this.greetingSentAt;
     }
     await this.persistCall();
   }
 
-  private async performLines(ws: WebSocket, lines: PerformanceLine[]): Promise<void> {
-    for (const line of lines) {
-      await this.speak(ws, line.voice, line.text, line);
+  private async speakLines(ws: WebSocket, lines: PerformanceLine[]): Promise<void> {
+    const nonEmpty = lines.filter((line) => line.text.trim());
+    if (!nonEmpty.length) return;
+    const voice = nonEmpty[0].voice;
+    if (voice !== this.lastVoice) {
+      switchVoice(ws, voice === "elias" ? "en-GB" : "en-US");
+      this.lastVoice = voice;
     }
+    const combined = nonEmpty.map((line) => line.text).join(" ");
+    sendText(ws, combined, true);
+    const group: Array<{ entry: TranscriptEntry; line: PerformanceLine }> = [];
+    for (const line of nonEmpty) {
+      const entry: TranscriptEntry = {
+        role: voice,
+        text: line.text,
+        at: Date.now(),
+        sceneId: line.sceneId,
+        lineId: line.lineId,
+        targetLineId: line.targetLineId,
+        noteId: line.noteId,
+        audioTag: line.audioTag,
+      };
+      this.transcript.push(entry);
+      if (line.noteId) {
+        this.pendingAppliedNotes.push({
+          noteId: line.noteId,
+          text: line.text,
+          lineId: line.lineId ?? "",
+        });
+      }
+      group.push({ entry, line });
+    }
+    this.lastLine = nonEmpty[nonEmpty.length - 1];
+    this.lastGroupEntries = group;
+    if (this.greetingSentAt !== null && this.latency.setupToFirstTextMs === undefined) {
+      this.latency.setupToFirstTextMs = Date.now() - this.greetingSentAt;
+    }
+    await this.persistCall();
+  }
+
+  private async performLines(ws: WebSocket, lines: PerformanceLine[]): Promise<boolean> {
+    const groups: PerformanceLine[][] = [];
+    for (const line of lines) {
+      const lastGroup = groups[groups.length - 1];
+      if (lastGroup && lastGroup[0].voice === line.voice) lastGroup.push(line);
+      else groups.push([line]);
+    }
+    for (const group of groups) {
+      if (this.performanceCancelled) return false;
+      await this.speakLines(ws, group);
+      if (this.performanceCancelled) return false;
+    }
+    return true;
   }
 
   private async performScene(ws: WebSocket): Promise<void> {
+    this.performanceCancelled = false;
     const scene = sceneById(this.sceneNumber);
     const lines = buildScenePerformance(scene, this.notes);
-    await this.performLines(ws, lines);
+    const completed = await this.performLines(ws, lines);
+    if (!completed) return;
+    this.scenePerformed = true;
     await this.speak(
       ws,
       "julian",
@@ -217,15 +277,25 @@ export class CallSession extends DurableObject<Env> {
   }
 
   private async performReturningOpening(ws: WebSocket): Promise<void> {
+    this.performanceCancelled = false;
     const latestNote = this.notes[this.notes.length - 1];
     const noteSummary = latestNote
       ? `You told me: "${latestNote.rawText.replace(/[.!?]+$/g, "")}."`
       : "You came back.";
     await this.speak(ws, "julian", `You called back. ${noteSummary} Listen.`);
+    if (this.performanceCancelled) return;
     const reprise = buildRepriseLines(this.notes);
-    if (reprise.length) await this.performLines(ws, reprise);
-    await this.speak(ws, "julian", "Now the next scene.");
-    await this.performScene(ws);
+    const scene = sceneById(this.sceneNumber);
+    const sceneLines = buildScenePerformance(scene, this.notes);
+    const completed = await this.performLines(ws, [...reprise, ...sceneLines]);
+    if (!completed) return;
+    this.scenePerformed = true;
+    await this.speak(
+      ws,
+      "julian",
+      "That's the scene. Give me one note—softer, slower, angrier, warmer, more tired, or where to pause. One direction.",
+    );
+    this.phase = "awaiting_note";
   }
 
   private async onMessage(ws: WebSocket, raw: unknown): Promise<void> {
@@ -330,14 +400,17 @@ export class CallSession extends DurableObject<Env> {
   }
 
   private async performOpeningNight(ws: WebSocket): Promise<void> {
-    await this.speak(
-      ws,
-      "julian",
-      "It's Julian. Opening night. You gave me notes. I kept them. Listen.",
-    );
+    this.performanceCancelled = false;
+    const intro = this.notes.length
+      ? "It's Julian. Opening night. You gave me notes. I kept them. Listen."
+      : "It's Julian. Opening night. I don't have a note from you yet. So here's the scene as written. Listen.";
+    await this.speak(ws, "julian", intro);
+    if (this.performanceCancelled) return;
     const scene = SCENE_BY_ID["scene-3"];
     const lines = buildScenePerformance(scene, this.notes);
-    await this.performLines(ws, lines);
+    const completed = await this.performLines(ws, lines);
+    if (!completed) return;
+    this.scenePerformed = true;
     await this.speak(
       ws,
       "julian",
@@ -360,13 +433,14 @@ export class CallSession extends DurableObject<Env> {
           "julian",
           "That's all right. I'll be here. Call back when you want to hear a piece.",
         );
-        await this.finalize("completed");
+        await this.finalize("declined");
         endRelaySession(ws, "caller-declined");
         this.phase = "ended";
         return;
       }
-      if (isAffirmative(text) || text.length <= 24) {
+      if (isAffirmative(text)) {
         await this.speak(ws, "julian", "Good. Listen.");
+        if (this.performanceCancelled) return;
         await this.performScene(ws);
         this.latency.promptToReplyMs.push(Date.now() - promptAt);
         return;
@@ -422,6 +496,13 @@ export class CallSession extends DurableObject<Env> {
       this.caller.display_name = result.callerName;
     }
 
+    if (result.smsConsent !== undefined) {
+      await updateCaller(this.env.DB, this.caller.id, {
+        sms_consent: result.smsConsent ? 1 : 0,
+      });
+      this.caller.sms_consent = result.smsConsent ? 1 : 0;
+    }
+
     if (result.note) {
       const audioTag = audioTagFor(result.note.direction);
       const noteRow = await insertNote(this.env.DB, {
@@ -441,25 +522,52 @@ export class CallSession extends DurableObject<Env> {
         createdAt: noteRow.created_at,
         audioTag: noteRow.audio_tag,
       });
+      this.noteSavedThisCall = true;
       await getOrCreatePlaybill(this.env.DB, this.caller.id);
     }
 
+    let reply = result.reply;
     if (result.callback) {
-      const parsed = parseCallbackTime(result.callback.when);
-      if (parsed) {
-        const playbill = await getOrCreatePlaybill(this.env.DB, this.caller.id);
-        await insertCallback(this.env.DB, {
-          callerId: this.caller.id,
-          playbillId: playbill.id,
-          scheduledFor: parsed.scheduledFor,
-        });
-        await updateCaller(this.env.DB, this.caller.id, { opening_night_status: "scheduled" });
-        this.caller.opening_night_status = "scheduled";
+      if (!this.caller.phone_e164) {
+        reply = "I can only ring a phone number. Use the callback form with your number, or call me back on this line.";
+      } else {
+        const parsed = parseCallbackTime(result.callback.when);
+        if (parsed) {
+          const playbill = await getOrCreatePlaybill(this.env.DB, this.caller.id);
+          const scheduled = await scheduleCallback(this.env, {
+            callerId: this.caller.id,
+            phoneE164: this.caller.phone_e164,
+            playbillId: playbill.id,
+            scheduledFor: parsed.scheduledFor,
+            consentSource: "in_call",
+          });
+          if (scheduled.ok) {
+            this.caller.opening_night_status = "scheduled";
+          } else {
+            reply = "I couldn't book that time. Call me back and we'll try again.";
+          }
+        }
       }
     }
 
-    await this.speak(ws, "julian", result.reply);
+    await this.speak(ws, "julian", reply);
     await this.persistCall();
+
+    if (result.note && !result.endCall) {
+      const newest = this.notes[this.notes.length - 1];
+      if (newest) {
+        const reprise = buildRepriseLines([newest]);
+        if (reprise.length) {
+          const completed = await this.performLines(ws, reprise);
+          if (!completed || this.performanceCancelled) return;
+          await this.speak(
+            ws,
+            "julian",
+            "That's the note. Call me back and I'll show you the whole scene.",
+          );
+        }
+      }
+    }
 
     if (result.endCall) {
       await this.finalize("completed");
@@ -470,17 +578,55 @@ export class CallSession extends DurableObject<Env> {
     }
   }
 
+  private trimLastGroupToHeard(heard?: string): void {
+    if (!this.lastGroupEntries.length) {
+      trimLastAssistantToHeard(this.transcript, heard);
+      return;
+    }
+    let remaining = heard || "";
+    const kept = new Set<TranscriptEntry>();
+    const removedKeys = new Set<string>();
+    let stopped = false;
+    for (const item of this.lastGroupEntries) {
+      const key = `${item.entry.noteId || ""}:${item.entry.lineId || ""}`;
+      if (stopped) {
+        if (item.entry.noteId) removedKeys.add(key);
+        continue;
+      }
+      const text = item.entry.text;
+      if (remaining.includes(text)) {
+        kept.add(item.entry);
+        const index = remaining.indexOf(text);
+        remaining = remaining.slice(index + text.length).replace(/^\s+/, "");
+      } else {
+        const trimmed = remaining.trim();
+        if (trimmed && text.startsWith(trimmed)) {
+          item.entry.text = trimmed;
+          kept.add(item.entry);
+        }
+        if (item.entry.noteId) removedKeys.add(key);
+        stopped = true;
+      }
+    }
+    const groupEntries = new Set(this.lastGroupEntries.map((item) => item.entry));
+    this.transcript = this.transcript.filter(
+      (entry) => !groupEntries.has(entry) || kept.has(entry),
+    );
+    if (removedKeys.size) {
+      this.pendingAppliedNotes = this.pendingAppliedNotes.filter(
+        (pending) => !removedKeys.has(`${pending.noteId}:${pending.lineId}`),
+      );
+    }
+    this.lastGroupEntries = this.lastGroupEntries.filter((item) => kept.has(item.entry));
+  }
+
   private async onInterrupt(ws: WebSocket, message: RelayInbound): Promise<void> {
     if (message.type !== "interrupt") return;
+    this.performanceCancelled = true;
     const heard = typeof message.utteranceUntilInterrupt === "string"
       ? message.utteranceUntilInterrupt
       : undefined;
-    trimLastAssistantToHeard(this.transcript, heard);
-    if (this.lastLine?.noteId) {
-      this.pendingAppliedNotes = this.pendingAppliedNotes.filter(
-        (pending) => pending.noteId !== this.lastLine?.noteId,
-      );
-    }
+    this.trimLastGroupToHeard(heard);
     console.log(
       JSON.stringify({
         event: "relay_interrupt",
@@ -525,14 +671,17 @@ export class CallSession extends DurableObject<Env> {
     this.finalized = true;
     if (this.maxTimer) clearTimeout(this.maxTimer);
     if (this.callId) {
-      for (const pending of this.pendingAppliedNotes) {
-        await markNoteApplied(this.env.DB, pending.noteId, this.callId, pending.text);
+      if (status === "completed" && this.scenePerformed) {
+        for (const pending of this.pendingAppliedNotes) {
+          await markNoteApplied(this.env.DB, pending.noteId, this.callId, pending.text);
+        }
       }
       await updateCall(this.env.DB, this.callId, {
         status,
         ended_at: Date.now(),
         transcript_json: serializeTranscript(this.transcript),
         latency_json: JSON.stringify(this.latency),
+        scene_performed: this.scenePerformed ? 1 : 0,
       });
 
       if (this.caller) {
@@ -540,12 +689,17 @@ export class CallSession extends DurableObject<Env> {
           await updateCaller(this.env.DB, this.caller.id, { opening_night_status: "done" });
           this.caller.opening_night_status = "done";
         }
-        if (status === "completed" && this.caller.phone_e164) {
+        if (
+          status === "completed" &&
+          this.scenePerformed &&
+          this.caller.sms_consent === 1 &&
+          this.caller.phone_e164
+        ) {
           const alreadySent = await hasEvent(this.env.DB, "sms_playbill", this.callId);
           if (!alreadySent) {
             try {
               const playbill = await getOrCreatePlaybill(this.env.DB, this.caller.id);
-              const body = `Your playbill from The Callback: ${this.env.PUBLIC_BASE_URL}/p/${playbill.id}`;
+              const body = `Your playbill from The Callback: ${this.env.PUBLIC_BASE_URL}/p/${playbill.id}?owner=${playbill.owner_token}`;
               const sms = await sendSms(this.env, { to: this.caller.phone_e164, body });
               await recordEvent(this.env.DB, {
                 callerId: this.caller.id,

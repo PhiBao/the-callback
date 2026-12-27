@@ -41,10 +41,7 @@ export function applyNoteToLine(line: ScriptLine, note: Pick<NoteInput, "targetL
   const tag = audioTagFor(note.direction);
 
   if (note.direction === "pause") {
-    if (note.targetLineId === "refrain") {
-      return `${tag} A watch doesn't keep time. It keeps what you're ... waiting for.`;
-    }
-    return `${tag} I'm ... done waiting.`;
+    return `${tag} ... ${line.text}`;
   }
 
   return `${tag} ${line.text}`;

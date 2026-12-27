@@ -23,7 +23,7 @@ export const DIRECTIONS: DirectionDefinition[] = [
   { id: "angrier", tag: "[angry]", label: "Angrier", prompt: "Play it angrier." },
   { id: "warmer", tag: "[warmly]", label: "Warmer", prompt: "Make it warmer." },
   { id: "tired", tag: "[tired]", label: "Tired", prompt: "Sound more tired." },
-  { id: "pause", tag: "[slowly]", label: "Pause", prompt: "Pause before the last phrase." },
+  { id: "pause", tag: "[slowly]", label: "Pause", prompt: "A beat before the line starts." },
 ];
 
 export const DIRECTION_BY_ID: Record<DirectionId, DirectionDefinition> = Object.fromEntries(

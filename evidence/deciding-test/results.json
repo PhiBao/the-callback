@@ -22,11 +22,11 @@
   {
     "case": "case3",
     "note": "Pause before the final line.",
-    "reply": "I'll pause before the final line. Call me back.",
+    "reply": "Yes, a pause before the final line.",
     "treatmentApplied": true,
     "baselineApplied": false,
     "reprise": [
-      "[slowly] I'm ... done waiting."
+      "[slowly] ... I'm done waiting."
     ]
   }
 ]

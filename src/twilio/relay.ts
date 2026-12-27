@@ -92,6 +92,7 @@ export function sendText(ws: WebSocket, token: string, last = false, interruptib
     type: "text",
     token,
     last,
+    preemptible: true,
     ...(interruptible === undefined ? {} : { interruptible }),
   });
 }

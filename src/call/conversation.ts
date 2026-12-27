@@ -21,6 +21,7 @@ export interface JulianTurnResult {
   note?: NoteInput;
   callback?: { when: string };
   callerName?: string;
+  smsConsent?: boolean;
   endCall?: boolean;
   fallback: boolean;
 }
@@ -40,6 +41,7 @@ const LlmOutputSchema = z.object({
     .nullable()
     .optional(),
   callerName: z.string().trim().min(1).max(40).nullable().optional(),
+  smsConsent: z.boolean().nullable().optional(),
   endCall: z.boolean().optional(),
 });
 
@@ -145,6 +147,9 @@ export async function runJulianTurn(
       }
     }
     if (output.callerName) result.callerName = output.callerName;
+    if (output.smsConsent !== undefined && output.smsConsent !== null) {
+      result.smsConsent = output.smsConsent;
+    }
     if (output.endCall) result.endCall = true;
     return result;
   } catch {

@@ -59,10 +59,10 @@ describe("audio tag application", () => {
     ).toBe(`[angry] ${TARGET_LINES.final_line}`);
     expect(
       applyNoteToLine(refrainLine, { targetLineId: "refrain", direction: "pause" }),
-    ).toBe("[slowly] A watch doesn't keep time. It keeps what you're ... waiting for.");
+    ).toBe(`[slowly] ... ${TARGET_LINES.refrain}`);
     expect(
       applyNoteToLine(finalLine, { targetLineId: "final_line", direction: "pause" }),
-    ).toBe("[slowly] I'm ... done waiting.");
+    ).toBe(`[slowly] ... ${TARGET_LINES.final_line}`);
   });
 
   it("applies the latest note for a target in a scene", () => {

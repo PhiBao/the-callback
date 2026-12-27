@@ -16,9 +16,11 @@
 |---|---|---|---|---|
 | 1 | “Play the refrain softer.” | “Softer on the refrain. I'll try it.” | **Yes** — `[softly] A watch doesn't keep time. It keeps what you're waiting for.` | **No** |
 | 2 | “Make the refrain slower.” | “I'll try it slower. Call me back.” | **Yes** — `[slowly] A watch doesn't keep time. It keeps what you're waiting for.` | **No** |
-| 3 | “Pause before the final line.” | “I'll pause before the final line. Call me back.” | **Yes** — `[slowly] I'm ... done waiting.` | **No** |
+| 3 | “Pause before the final line.” | “Yes, a pause before the final line.” | **Yes** — `[slowly] ... I'm done waiting.` | **No** |
 
 **Technical result:** Treatment **3/3**, baseline **0/3**. Opening-night outbound callback in T07 entered `mode: opening`, `sceneNumber: 3` and finalized after performing Scene 3. The opening-night test used the Twilio number as a self-call loop, so the audio could not be judged by a human; the protocol logs show the opening sequence ran.
+
+**Wave 3 recheck (case 3 pause boundary):** Pause is now defined as a beat before the target line starts, not a pause inside the line. Re-run on 2026-12-27 UTC: note reply included `[slowly] ... I'm done waiting.`; returning call included that tagged line at the start of the performance; baseline fresh caller did not include it. The audible silence itself still needs an independent listener test.
 
 **First-time caller result:** **Unknown / not run.** No human callers were available in this session. The build must not claim observed human retention or “people want to call back” from this test. This is the main remaining validation gap.
 
