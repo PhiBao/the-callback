@@ -377,6 +377,18 @@ export async function updateCallback(
     .run();
 }
 
+export async function hasEvent(
+  db: D1Database,
+  type: string,
+  callId: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 AS found FROM events WHERE type = ? AND call_id = ? LIMIT 1")
+    .bind(type, callId)
+    .first<{ found: number }>();
+  return Boolean(row?.found);
+}
+
 export async function recordEvent(
   db: D1Database,
   input: {

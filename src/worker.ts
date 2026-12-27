@@ -2,13 +2,19 @@ import type { Env, ExecutionContext } from "./env";
 import { signCapability, validateTwilioSignature } from "./twilio/signature";
 import { buildRelayTwiML } from "./twilio/twiml";
 import {
+  claimDueCallbacks,
   findOrCreateCaller,
   getCallByTwilioSid,
+  getCallerById,
   getOrCreatePlaybill,
   insertCall,
+  recordEvent,
+  updateCallback,
   updateCaller,
 } from "./db/queries";
 import { callerKeyFor, isPhoneIdentifier } from "./lib/identity";
+import { placeOutboundCall } from "./twilio/outbound";
+import { callbackFailureDecision } from "./call/callbacks";
 
 export { CallSession } from "./call/session";
 
@@ -39,7 +45,56 @@ function websocketUrlFrom(request: Request, env: Env): string {
   return `${base}${url.pathname}${url.search}`;
 }
 
+async function processDueCallbacks(env: Env): Promise<void> {
+  const due = await claimDueCallbacks(env.DB, Date.now(), 5);
+  for (const callback of due) {
+    const caller = await getCallerById(env.DB, callback.caller_id);
+    if (!caller?.phone_e164) {
+      await updateCallback(env.DB, callback.id, {
+        status: "failed",
+        last_error: "caller has no phone number",
+      });
+      continue;
+    }
+    try {
+      const result = await placeOutboundCall(env, {
+        to: caller.phone_e164,
+        callbackId: callback.id,
+      });
+      await updateCallback(env.DB, callback.id, {
+        status: "called",
+        twilio_call_sid: result.sid,
+        last_error: null,
+      });
+      await recordEvent(env.DB, {
+        callerId: caller.id,
+        callId: null,
+        type: "callback_placed",
+        payload: { callbackId: callback.id, callSid: result.sid },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const decision = callbackFailureDecision(callback.attempts, Date.now());
+      await updateCallback(env.DB, callback.id, {
+        status: decision.status,
+        ...(decision.scheduled_for ? { scheduled_for: decision.scheduled_for } : {}),
+        last_error: message,
+      });
+      await recordEvent(env.DB, {
+        callerId: caller.id,
+        callId: null,
+        type: "callback_failed",
+        payload: { callbackId: callback.id, error: message, attempts: callback.attempts },
+      });
+    }
+  }
+}
+
 export default {
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(processDueCallbacks(env));
+  },
+
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 

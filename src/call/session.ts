@@ -32,15 +32,19 @@ import {
   getCallById,
   getCallerById,
   getOrCreatePlaybill,
+  hasEvent,
   insertCallback,
   insertNote,
   listNotes,
   markNoteApplied,
+  recordEvent,
+  setPlaybillOpeningCall,
   updateCall,
   updateCaller,
   type CallRow,
   type CallerRow,
 } from "../db/queries";
+import { sendSms } from "../twilio/outbound";
 
 type Phase = "greeting" | "awaiting_note" | "interrupted" | "opening" | "ended";
 
@@ -302,6 +306,12 @@ export class CallSession extends DurableObject<Env> {
 
     if (this.mode === "opening") {
       this.phase = "opening";
+      if (this.caller) {
+        const playbill = await getOrCreatePlaybill(this.env.DB, this.caller.id);
+        await setPlaybillOpeningCall(this.env.DB, playbill.id, this.callId || "");
+        await updateCaller(this.env.DB, this.caller.id, { opening_night_status: "called" });
+        this.caller.opening_night_status = "called";
+      }
       await this.performOpeningNight(ws);
       return;
     }
@@ -524,6 +534,36 @@ export class CallSession extends DurableObject<Env> {
         transcript_json: serializeTranscript(this.transcript),
         latency_json: JSON.stringify(this.latency),
       });
+
+      if (this.caller) {
+        if (this.mode === "opening" && status === "completed") {
+          await updateCaller(this.env.DB, this.caller.id, { opening_night_status: "done" });
+          this.caller.opening_night_status = "done";
+        }
+        if (status === "completed" && this.caller.phone_e164) {
+          const alreadySent = await hasEvent(this.env.DB, "sms_playbill", this.callId);
+          if (!alreadySent) {
+            try {
+              const playbill = await getOrCreatePlaybill(this.env.DB, this.caller.id);
+              const body = `Your playbill from The Callback: ${this.env.PUBLIC_BASE_URL}/p/${playbill.id}`;
+              const sms = await sendSms(this.env, { to: this.caller.phone_e164, body });
+              await recordEvent(this.env.DB, {
+                callerId: this.caller.id,
+                callId: this.callId,
+                type: "sms_playbill",
+                payload: { sid: sms.sid, status: sms.status },
+              });
+            } catch (error) {
+              await recordEvent(this.env.DB, {
+                callerId: this.caller.id,
+                callId: this.callId,
+                type: "sms_playbill_failed",
+                payload: { error: error instanceof Error ? error.message : String(error) },
+              });
+            }
+          }
+        }
+      }
     }
     console.log(
       JSON.stringify({
