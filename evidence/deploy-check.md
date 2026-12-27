@@ -2,14 +2,14 @@
 
 **Date:** 2026-12-27 UTC  
 **Worker:** https://the-callback.kiter0211.workers.dev  
-**Code commit / BUILD_ID:** `ef7b451` (`/health` returns `commit: "ef7b451"`)  
-**Wave 3 deploy version ID:** `68d50bdc-587f-4d6f-9cc6-c2b6a371faa3`  
+**Code commit / BUILD_ID:** `9b12a0a` (`/health` returns `commit: "9b12a0a"`)  
+**Wave 3 deploy version ID:** `af5d3746-c1e7-4bca-8c10-7d789a6a210c`  
 **D1 database:** `the-callback-db` (`be92796c-925d-4cef-8335-51c7fe16cf19`), migrations `0001_init.sql` and `0002_owner_tokens_consent.sql` applied remotely.  
 **Twilio number Voice webhook:** `https://the-callback.kiter0211.workers.dev/twilio/voice`  
 **TwiML App Voice URL:** `https://the-callback.kiter0211.workers.dev/twilio/voice`
 
 ## Checks
-- `GET /health` → `200 {"ok":true,"commit":"ef7b451",...}`.
+- `GET /health` → `200 {"ok":true,"commit":"9b12a0a",...}`.
 - `GET /api/config` → returns public phone number, play metadata, callback-code-required flag, max call minutes.
 - `GET /api/proof` → returns evidence JSON (12 test files / 53 tests).
 - Production Conversation Relay protocol check: signed webhook → `POST /twilio/voice 200`; `wss://.../ws` upgrade; `relay_setup`; greeting; scene performance; note “Pause before the final line.” → immediate `[slowly] ... I'm done waiting.`; second call includes the tagged reprise.
