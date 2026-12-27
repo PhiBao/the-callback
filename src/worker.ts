@@ -5,6 +5,7 @@ import {
   claimDueCallbacks,
   findOrCreateCaller,
   getCallByTwilioSid,
+  getCallbackByTwilioSid,
   getCallerById,
   getOrCreatePlaybill,
   insertCall,
@@ -25,7 +26,9 @@ import { sha256Base64Url } from "./lib/crypto";
 
 export { CallSession } from "./call/session";
 
-const BUILD_COMMIT = "dev";
+function buildCommit(env: Env): string {
+  return env.BUILD_ID || "dev";
+}
 
 function formToObject(form: FormData): Record<string, string> {
   const params: Record<string, string> = {};
@@ -60,6 +63,13 @@ async function processDueCallbacks(env: Env): Promise<void> {
       await updateCallback(env.DB, callback.id, {
         status: "failed",
         last_error: "caller has no phone number",
+      });
+      continue;
+    }
+    if (caller.opening_night_status === "done") {
+      await updateCallback(env.DB, callback.id, {
+        status: "cancelled",
+        last_error: "opening night already completed",
       });
       continue;
     }
@@ -108,7 +118,7 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({
         ok: true,
-        commit: BUILD_COMMIT,
+        commit: buildCommit(env),
         time: new Date().toISOString(),
       });
     }
@@ -220,6 +230,49 @@ export default {
         signature,
       );
       if (!valid) return new Response("Forbidden", { status: 403 });
+      return new Response("<Response/>", {
+        status: 200,
+        headers: { "content-type": "text/xml; charset=utf-8" },
+      });
+    }
+
+    if (url.pathname === "/twilio/status" && request.method === "POST") {
+      const form = await request.formData();
+      const params = formToObject(form);
+      const signature = request.headers.get("X-Twilio-Signature");
+      const valid = await validateTwilioSignature(
+        env.TWILIO_AUTH_TOKEN,
+        publicUrl(request, env),
+        params,
+        signature,
+      );
+      if (!valid) return new Response("Forbidden", { status: 403 });
+      const callSid = (params.CallSid || "").trim();
+      const callStatus = (params.CallStatus || "").trim().toLowerCase();
+      if (callSid) {
+        const callback = await getCallbackByTwilioSid(env.DB, callSid);
+        if (callback) {
+          const failedStatuses = new Set(["no-answer", "busy", "failed", "canceled", "cancelled"]);
+          if (failedStatuses.has(callStatus)) {
+            await updateCallback(env.DB, callback.id, {
+              status: "failed",
+              last_error: `twilio_status:${callStatus}`,
+            });
+            await updateCaller(env.DB, callback.caller_id, { opening_night_status: "failed" });
+          } else if (callStatus === "completed") {
+            const caller = await getCallerById(env.DB, callback.caller_id);
+            if (caller?.opening_night_status === "called") {
+              await updateCaller(env.DB, callback.caller_id, { opening_night_status: "done" });
+            }
+          }
+          await recordEvent(env.DB, {
+            callerId: callback.caller_id,
+            callId: null,
+            type: "twilio_status",
+            payload: { callbackId: callback.id, callSid, callStatus },
+          });
+        }
+      }
       return new Response("<Response/>", {
         status: 200,
         headers: { "content-type": "text/xml; charset=utf-8" },

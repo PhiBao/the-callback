@@ -22,6 +22,7 @@ export interface Env {
   MAX_CALLBACK_REQUESTS_PER_IP_PER_DAY: string;
   MAX_CALL_MINUTES: string;
   ENVIRONMENT: string;
+  BUILD_ID?: string;
 }
 
 export interface ExecutionContext {

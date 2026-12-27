@@ -1527,3 +1527,11 @@
     min-width: 720px;
   }
 }
+
+.call-panel__technical {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}

@@ -208,8 +208,8 @@ export function CallPanel() {
         <div className="notice notice--error call-panel__error" role="alert">
           <p>
             {status === "mic-blocked"
-              ? "Your browser blocked the microphone. Allow microphone access and try again."
-              : `The browser line could not connect: ${error || "unknown error"}.`}
+              ? "Your browser blocked the microphone. Allow microphone access, then try again."
+              : "The browser could not open the stage door. Check your microphone permission and try again, or call the number below."}
           </p>
           {config ? (
             <p>
@@ -220,6 +220,7 @@ export function CallPanel() {
               .
             </p>
           ) : null}
+          <p className="call-panel__technical">Technical detail: {error || status}</p>
         </div>
       ) : null}
 
@@ -233,7 +234,8 @@ export function CallPanel() {
 
       <p className="call-panel__privacy">
         Julian is a fictional AI character. No account needed. We do not store call recordings;
-        Twilio processes the call audio.
+        Twilio processes the call audio. This browser remembers this browser; the phone line
+        remembers a phone number separately.
       </p>
     </section>
   );

@@ -20,6 +20,8 @@ export async function placeOutboundCall(
     Url: `${env.PUBLIC_BASE_URL}/twilio/voice?mode=opening&cb=${encodeURIComponent(input.callbackId)}`,
     Method: "POST",
     Timeout: "30",
+    StatusCallback: `${env.PUBLIC_BASE_URL}/twilio/status`,
+    StatusCallbackMethod: "POST",
   });
   const response = await fetch(url, {
     method: "POST",
