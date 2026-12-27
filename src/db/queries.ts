@@ -410,6 +410,12 @@ export async function deletePlaybillData(
     .prepare("UPDATE calls SET transcript_json = '[]' WHERE caller_id = ?")
     .bind(playbill.caller_id)
     .run();
+  await db
+    .prepare(
+      "UPDATE callers SET phone_e164 = NULL, display_name = NULL, notes_count = 0, opening_night_status = 'none' WHERE id = ?",
+    )
+    .bind(playbill.caller_id)
+    .run();
   await db.prepare("DELETE FROM playbills WHERE id = ?").bind(token).run();
   return true;
 }

@@ -79,7 +79,18 @@ export function CallPanel() {
       const device = new Device(payload.token);
       deviceRef.current = device;
       device.on("error", (deviceError) => {
-        const message = String(deviceError?.message || deviceError || "Browser call error");
+        const errorRecord = deviceError as unknown as {
+          message?: string;
+          code?: number | string;
+          error?: { message?: string };
+        };
+        const message = String(
+          errorRecord?.message ||
+            errorRecord?.error?.message ||
+            errorRecord?.code ||
+            deviceError ||
+            "Browser call error",
+        );
         setError(message);
         setStatus(/microphone|permission|media/i.test(message) ? "mic-blocked" : "error");
       });

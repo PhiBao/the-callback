@@ -354,7 +354,7 @@ export class CallSession extends DurableObject<Env> {
     await this.persistCall();
 
     if (this.phase === "greeting") {
-      if (isNegative(text) && !isAffirmative(text)) {
+      if (isNegative(text)) {
         await this.speak(
           ws,
           "julian",

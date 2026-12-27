@@ -34,11 +34,12 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   const origin = request.headers.get("Origin");
-  if (origin) {
-    const allowed = new Set([env.APP_ORIGIN, new URL(request.url).origin]);
-    if (!allowed.has(origin)) {
-      return Response.json({ error: "Origin not allowed" }, { status: 403 });
-    }
+  if (!origin) {
+    return Response.json({ error: "Origin required" }, { status: 403 });
+  }
+  const allowed = new Set([env.APP_ORIGIN, new URL(request.url).origin]);
+  if (!allowed.has(origin)) {
+    return Response.json({ error: "Origin not allowed" }, { status: 403 });
   }
 
   const contentLength = Number(request.headers.get("content-length") || "0");

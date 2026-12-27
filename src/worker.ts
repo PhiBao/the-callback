@@ -19,6 +19,8 @@ import { getPublicConfig } from "./api/config";
 import { handleVoiceToken } from "./api/voiceToken";
 import { handlePlaybill } from "./api/playbill";
 import { handleCallback } from "./api/callback";
+import { checkRateLimits, createD1RateLimitStore, rateLimitKey } from "./db/rateLimit";
+import { sha256Base64Url } from "./lib/crypto";
 
 export { CallSession } from "./call/session";
 
@@ -137,6 +139,23 @@ export default {
       if (!identifier) return new Response("Missing caller", { status: 400 });
 
       const callerKey = await callerKeyFor(env.CALLER_HMAC_SECRET, identifier);
+      const callerHash = await sha256Base64Url(identifier);
+      const callLimit = await checkRateLimits(createD1RateLimitStore(env.DB), [
+        {
+          key: rateLimitKey(["call", "day", "global"]),
+          limit: Number(env.MAX_CALLS_PER_DAY || 60),
+        },
+        {
+          key: rateLimitKey(["call", "day", "caller", callerHash]),
+          limit: Number(env.MAX_CALLS_PER_CALLER_PER_DAY || 6),
+        },
+      ]);
+      if (!callLimit.allowed) {
+        return new Response(
+          '<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice">The stage is dark for tonight. Try again tomorrow.</Say><Hangup/></Response>',
+          { status: 200, headers: { "content-type": "text/xml; charset=utf-8" } },
+        );
+      }
       const phone = isPhoneIdentifier(identifier) ? identifier : null;
       const caller = await findOrCreateCaller(env.DB, {
         callerKey,
