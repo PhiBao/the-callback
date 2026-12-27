@@ -204,11 +204,10 @@ export function StageDoorPage() {
         <Footer />
       </main>
 
-      {config ? (
+      {config && showMobileBar ? (
         <div
-          className={`mobile-call-bar${showMobileBar ? " mobile-call-bar--visible" : ""}`}
+          className="mobile-call-bar mobile-call-bar--visible"
           aria-label="Call the stage door"
-          aria-hidden={!showMobileBar}
         >
           <div>
             <p className="mobile-call-bar__label">Stage door</p>

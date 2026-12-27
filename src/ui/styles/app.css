@@ -957,7 +957,6 @@
 
 .playbill-head {
   padding-bottom: var(--space-6);
-  padding-bottom: var(--space-6);
   border-bottom: 1px solid var(--line-strong);
 }
 
@@ -1517,5 +1516,14 @@
   .proof-stats,
   .proof-columns {
     grid-template-columns: 1fr;
+  }
+
+  .proof-diagram {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .proof-diagram img {
+    min-width: 720px;
   }
 }
