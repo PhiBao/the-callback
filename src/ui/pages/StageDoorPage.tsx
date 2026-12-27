@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchConfig, type PublicConfig } from "../api";
 import { Link } from "../router";
+import { CallbackForm } from "../components/CallbackForm";
 import { Footer } from "../components/Footer";
 import { Masthead } from "../components/Masthead";
 import { PhoneActions, PhoneCard } from "../components/PhoneCard";
@@ -87,7 +88,12 @@ export function StageDoorPage() {
                 </button>
               </div>
             ) : config ? (
-              <PhoneActions phoneNumber={phoneNumber} />
+              <PhoneActions
+                phoneNumber={phoneNumber}
+                onCallbackClick={() =>
+                  document.getElementById("callback")?.scrollIntoView({ behavior: "smooth" })
+                }
+              />
             ) : (
               <div className="phone-actions phone-actions--loading" aria-busy="true">
                 <p className="eyebrow">Opening the stage door…</p>
@@ -128,6 +134,8 @@ export function StageDoorPage() {
             <Link href="/proof">Read the proof and limits</Link>
           </div>
         </section>
+
+        <CallbackForm />
 
         <section className="play-section" aria-labelledby="play-title">
           <div className="play-section__text">

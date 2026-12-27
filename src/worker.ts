@@ -18,6 +18,7 @@ import { callbackFailureDecision } from "./call/callbacks";
 import { getPublicConfig } from "./api/config";
 import { handleVoiceToken } from "./api/voiceToken";
 import { handlePlaybill } from "./api/playbill";
+import { handleCallback } from "./api/callback";
 
 export { CallSession } from "./call/session";
 
@@ -216,6 +217,10 @@ export default {
     const playbillMatch = url.pathname.match(/^\/api\/playbill\/([A-Za-z0-9_-]+)$/);
     if (playbillMatch) {
       return handlePlaybill(request, env, playbillMatch[1]);
+    }
+
+    if (url.pathname === "/api/callback" && request.method === "POST") {
+      return handleCallback(request, env);
     }
 
     if (env.ASSETS) {
