@@ -42,7 +42,7 @@
   ],
   "vars": {
     "ENVIRONMENT": "production",
-    "BUILD_ID": "ef7b451",
+    "BUILD_ID": "9b12a0a",
     "PUBLIC_BASE_URL": "https://the-callback.kiter0211.workers.dev",
     "APP_ORIGIN": "https://the-callback.kiter0211.workers.dev",
     "MAX_CALLS_PER_DAY": "60",
