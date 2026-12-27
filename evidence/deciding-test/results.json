@@ -1,0 +1,32 @@
+[
+  {
+    "case": "case1",
+    "note": "Play the refrain softer.",
+    "reply": "Softer on the refrain. I'll try it.",
+    "treatmentApplied": true,
+    "baselineApplied": false,
+    "reprise": [
+      "[softly] A watch doesn't keep time. It keeps what you're waiting for."
+    ]
+  },
+  {
+    "case": "case2",
+    "note": "Make the refrain slower.",
+    "reply": "I'll try it slower. Call me back.",
+    "treatmentApplied": true,
+    "baselineApplied": false,
+    "reprise": [
+      "[slowly] A watch doesn't keep time. It keeps what you're waiting for."
+    ]
+  },
+  {
+    "case": "case3",
+    "note": "Pause before the final line.",
+    "reply": "I'll pause before the final line. Call me back.",
+    "treatmentApplied": true,
+    "baselineApplied": false,
+    "reprise": [
+      "[slowly] I'm ... done waiting."
+    ]
+  }
+]

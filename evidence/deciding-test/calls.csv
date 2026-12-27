@@ -1,0 +1,8 @@
+case,variant,note,tag_expected,tag_applied,baseline_tag_applied,transport
+case1,treatment,Play the refrain softer.,[softly],true,false,Conversation Relay protocol (synthetic client)
+case1,baseline,Play the refrain softer.,[softly],false,false,Conversation Relay protocol (fresh caller)
+case2,treatment,Make the refrain slower.,[slowly],true,false,Conversation Relay protocol (synthetic client)
+case2,baseline,Make the refrain slower.,[slowly],false,false,Conversation Relay protocol (fresh caller)
+case3,treatment,Pause before the final line.,[slowly],true,false,Conversation Relay protocol (synthetic client)
+case3,baseline,Pause before the final line.,[slowly],false,false,Conversation Relay protocol (fresh caller)
+opening-night,treatment,stored notes,[softly] + [slowly],true,false,Twilio REST outbound + Conversation Relay (self-call loop)
