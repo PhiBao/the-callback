@@ -1,0 +1,38 @@
+{
+  "name": "the-callback",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:prod": "wrangler d1 migrations apply DB --remote",
+    "db:reset:local": "wrangler d1 execute DB --local --command \"DELETE FROM events; DELETE FROM callbacks; DELETE FROM playbills; DELETE FROM notes; DELETE FROM calls; DELETE FROM callers; DELETE FROM rate_buckets;\"",
+    "twilio:check": "node scripts/twilio-check.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/public-sans": "^6.0.0",
+    "@twilio/voice-sdk": "^2.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

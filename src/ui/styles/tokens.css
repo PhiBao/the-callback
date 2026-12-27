@@ -1,0 +1,56 @@
+:root {
+  --paper: #f3ebdd;
+  --paper-2: #e9ddcb;
+  --paper-3: #dccdb7;
+  --ink: #171412;
+  --ink-soft: #4a4138;
+  --ink-muted: #6f6254;
+  --burgundy: #6e1f2a;
+  --burgundy-deep: #4a121b;
+  --burgundy-soft: #8d3a45;
+  --amber: #d99a2b;
+  --amber-soft: #f1c97a;
+  --stage: #12100e;
+  --stage-2: #1d1916;
+  --stage-3: #2a2420;
+  --success: #3e6b4f;
+  --error: #a33a32;
+  --focus: #d99a2b;
+  --line: rgba(23, 20, 18, 0.18);
+  --line-strong: rgba(23, 20, 18, 0.42);
+  --line-paper: rgba(243, 235, 221, 0.22);
+  --shadow-paper: 0 24px 60px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.25) inset;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Public Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.875rem;
+  --text-2xl: 2.75rem;
+  --text-3xl: clamp(3.5rem, 9vw, 7.5rem);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-pill: 999px;
+  --max-width: 1180px;
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --motion-slow: 420ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
