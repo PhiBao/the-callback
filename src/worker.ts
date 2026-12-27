@@ -17,6 +17,7 @@ import { placeOutboundCall } from "./twilio/outbound";
 import { callbackFailureDecision } from "./call/callbacks";
 import { getPublicConfig } from "./api/config";
 import { handleVoiceToken } from "./api/voiceToken";
+import { handlePlaybill } from "./api/playbill";
 
 export { CallSession } from "./call/session";
 
@@ -210,6 +211,11 @@ export default {
 
     if (url.pathname === "/api/voice-token" && request.method === "GET") {
       return handleVoiceToken(request, env);
+    }
+
+    const playbillMatch = url.pathname.match(/^\/api\/playbill\/([A-Za-z0-9_-]+)$/);
+    if (playbillMatch) {
+      return handlePlaybill(request, env, playbillMatch[1]);
     }
 
     if (env.ASSETS) {

@@ -182,6 +182,17 @@ export async function updateCall(
     .run();
 }
 
+export async function listCallsByCaller(
+  db: D1Database,
+  callerId: string,
+): Promise<CallRow[]> {
+  const result = await db
+    .prepare("SELECT * FROM calls WHERE caller_id = ? ORDER BY started_at ASC")
+    .bind(callerId)
+    .all<CallRow>();
+  return result.results ?? [];
+}
+
 export async function countCompletedRehearsals(
   db: D1Database,
   callerId: string,
@@ -338,6 +349,16 @@ export async function getCallbackById(db: D1Database, id: string): Promise<Callb
   return db.prepare("SELECT * FROM callbacks WHERE id = ?").bind(id).first<CallbackRow>();
 }
 
+export async function getLatestCallback(
+  db: D1Database,
+  callerId: string,
+): Promise<CallbackRow | null> {
+  return db
+    .prepare("SELECT * FROM callbacks WHERE caller_id = ? ORDER BY created_at DESC LIMIT 1")
+    .bind(callerId)
+    .first<CallbackRow>();
+}
+
 export async function claimDueCallbacks(
   db: D1Database,
   now: number,
@@ -375,6 +396,22 @@ export async function updateCallback(
     .prepare(`UPDATE callbacks SET ${assignments} WHERE id = ?`)
     .bind(...values, id)
     .run();
+}
+
+export async function deletePlaybillData(
+  db: D1Database,
+  token: string,
+): Promise<boolean> {
+  const playbill = await getPlaybillByToken(db, token);
+  if (!playbill) return false;
+  await db.prepare("DELETE FROM notes WHERE caller_id = ?").bind(playbill.caller_id).run();
+  await db.prepare("DELETE FROM callbacks WHERE caller_id = ?").bind(playbill.caller_id).run();
+  await db
+    .prepare("UPDATE calls SET transcript_json = '[]' WHERE caller_id = ?")
+    .bind(playbill.caller_id)
+    .run();
+  await db.prepare("DELETE FROM playbills WHERE id = ?").bind(token).run();
+  return true;
 }
 
 export async function hasEvent(

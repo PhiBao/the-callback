@@ -19,3 +19,21 @@ export async function fetchConfig(): Promise<PublicConfig> {
 export function telHref(phoneNumber: string): string {
   return `tel:${phoneNumber.replace(/[^\d+]/g, "")}`;
 }
+
+export async function fetchPlaybill(token: string) {
+  const response = await fetch(`/api/playbill/${encodeURIComponent(token)}`, {
+    headers: { accept: "application/json" },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Playbill request failed: ${response.status}`);
+  return (await response.json()) as import("../api/playbill").PublicPlaybill;
+}
+
+export async function deletePlaybill(token: string): Promise<boolean> {
+  const response = await fetch(`/api/playbill/${encodeURIComponent(token)}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ confirm: "delete" }),
+  });
+  return response.ok;
+}
