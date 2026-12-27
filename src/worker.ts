@@ -15,6 +15,7 @@ import {
 import { callerKeyFor, isPhoneIdentifier } from "./lib/identity";
 import { placeOutboundCall } from "./twilio/outbound";
 import { callbackFailureDecision } from "./call/callbacks";
+import { getPublicConfig } from "./api/config";
 
 export { CallSession } from "./call/session";
 
@@ -203,17 +204,7 @@ export default {
     }
 
     if (url.pathname === "/api/config" && request.method === "GET") {
-      return Response.json({
-        phoneNumber: env.TWILIO_PHONE_NUMBER,
-        play: {
-          title: "The Second Hand",
-          actor: "Julian Marsh",
-          playwright: "Julian Marsh",
-          character: "Elias Ward",
-        },
-        callbackCodeRequired: true,
-        maxCallMinutes: Number(env.MAX_CALL_MINUTES || 7),
-      });
+      return Response.json(getPublicConfig(env));
     }
 
     if (env.ASSETS) {

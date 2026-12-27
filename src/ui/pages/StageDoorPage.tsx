@@ -26,6 +26,7 @@ const STEPS = [
 export function StageDoorPage() {
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [error, setError] = useState(false);
+  const [showMobileBar, setShowMobileBar] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +40,13 @@ export function StageDoorPage() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setShowMobileBar(window.scrollY > 560);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const phoneNumber = config?.phoneNumber ?? "";
@@ -189,7 +197,11 @@ export function StageDoorPage() {
       </main>
 
       {config ? (
-        <div className="mobile-call-bar" aria-label="Call the stage door">
+        <div
+          className={`mobile-call-bar${showMobileBar ? " mobile-call-bar--visible" : ""}`}
+          aria-label="Call the stage door"
+          aria-hidden={!showMobileBar}
+        >
           <div>
             <p className="mobile-call-bar__label">Stage door</p>
             <a className="mobile-call-bar__number" href={`tel:${config.phoneNumber.replace(/[^\d+]/g, "")}`}>
