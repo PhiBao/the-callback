@@ -11,6 +11,7 @@ export interface CallerRow {
   opening_night_status: string;
   created_at: number;
   last_call_at: number | null;
+  sms_consent: number;
 }
 
 export interface CallRow {
@@ -25,6 +26,7 @@ export interface CallRow {
   transcript_json: string;
   latency_json: string;
   error: string | null;
+  scene_performed: number;
 }
 
 export interface NoteRow {
@@ -45,6 +47,7 @@ export interface NoteRow {
 export interface PlaybillRow {
   id: string;
   caller_id: string;
+  owner_token: string;
   opening_night_call_id: string | null;
   created_at: number;
 }
@@ -60,6 +63,7 @@ export interface CallbackRow {
   last_error: string | null;
   created_at: number;
   updated_at: number;
+  consent_source: string;
 }
 
 export async function findOrCreateCaller(
@@ -98,6 +102,7 @@ export async function findOrCreateCaller(
     opening_night_status: "none",
     created_at: now,
     last_call_at: null,
+    sms_consent: 0,
   };
 }
 
@@ -108,7 +113,12 @@ export async function getCallerById(db: D1Database, id: string): Promise<CallerR
 export async function updateCaller(
   db: D1Database,
   id: string,
-  fields: Partial<Pick<CallerRow, "display_name" | "memory_enabled" | "opening_night_status" | "last_call_at">>,
+  fields: Partial<
+    Pick<
+      CallerRow,
+      "display_name" | "memory_enabled" | "opening_night_status" | "last_call_at" | "sms_consent"
+    >
+  >,
 ): Promise<void> {
   const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
   if (!entries.length) return;
@@ -150,6 +160,7 @@ export async function insertCall(
     transcript_json: "[]",
     latency_json: "{}",
     error: null,
+    scene_performed: 0,
   };
 }
 
@@ -170,7 +181,12 @@ export async function getCallByTwilioSid(
 export async function updateCall(
   db: D1Database,
   id: string,
-  fields: Partial<Pick<CallRow, "ended_at" | "status" | "transcript_json" | "latency_json" | "error">>,
+  fields: Partial<
+    Pick<
+      CallRow,
+      "ended_at" | "status" | "transcript_json" | "latency_json" | "error" | "scene_performed"
+    >
+  >,
 ): Promise<void> {
   const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
   if (!entries.length) return;
@@ -199,7 +215,7 @@ export async function countCompletedRehearsals(
 ): Promise<number> {
   const row = await db
     .prepare(
-      "SELECT COUNT(*) AS count FROM calls WHERE caller_id = ? AND mode = 'rehearsal' AND status = 'completed'",
+      "SELECT COUNT(*) AS count FROM calls WHERE caller_id = ? AND mode = 'rehearsal' AND status = 'completed' AND scene_performed = 1",
     )
     .bind(callerId)
     .first<{ count: number }>();
@@ -287,14 +303,27 @@ export async function getOrCreatePlaybill(
     .prepare("SELECT * FROM playbills WHERE caller_id = ? ORDER BY created_at DESC LIMIT 1")
     .bind(callerId)
     .first<PlaybillRow>();
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.owner_token) {
+      const ownerToken = randomToken(24);
+      await db
+        .prepare("UPDATE playbills SET owner_token = ? WHERE id = ?")
+        .bind(ownerToken, existing.id)
+        .run();
+      existing.owner_token = ownerToken;
+    }
+    return existing;
+  }
   const id = randomToken(16);
+  const ownerToken = randomToken(24);
   const now = Date.now();
   await db
-    .prepare("INSERT INTO playbills (id, caller_id, created_at) VALUES (?, ?, ?)")
-    .bind(id, callerId, now)
+    .prepare(
+      "INSERT INTO playbills (id, caller_id, owner_token, created_at) VALUES (?, ?, ?, ?)",
+    )
+    .bind(id, callerId, ownerToken, now)
     .run();
-  return { id, caller_id: callerId, opening_night_call_id: null, created_at: now };
+  return { id, caller_id: callerId, owner_token: ownerToken, opening_night_call_id: null, created_at: now };
 }
 
 export async function getPlaybillByToken(
@@ -321,15 +350,17 @@ export async function insertCallback(
     callerId: string;
     playbillId: string | null;
     scheduledFor: number;
+    consentSource?: string;
   },
 ): Promise<CallbackRow> {
   const id = randomId();
   const now = Date.now();
+  const consentSource = input.consentSource || "web_form";
   await db
     .prepare(
-      "INSERT INTO callbacks (id, caller_id, playbill_id, scheduled_for, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'scheduled', ?, ?)",
+      "INSERT INTO callbacks (id, caller_id, playbill_id, scheduled_for, status, created_at, updated_at, consent_source) VALUES (?, ?, ?, ?, 'scheduled', ?, ?, ?)",
     )
-    .bind(id, input.callerId, input.playbillId, input.scheduledFor, now, now)
+    .bind(id, input.callerId, input.playbillId, input.scheduledFor, now, now, consentSource)
     .run();
   return {
     id,
@@ -342,11 +373,22 @@ export async function insertCallback(
     last_error: null,
     created_at: now,
     updated_at: now,
+    consent_source: consentSource,
   };
 }
 
 export async function getCallbackById(db: D1Database, id: string): Promise<CallbackRow | null> {
   return db.prepare("SELECT * FROM callbacks WHERE id = ?").bind(id).first<CallbackRow>();
+}
+
+export async function getCallbackByTwilioSid(
+  db: D1Database,
+  twilioCallSid: string,
+): Promise<CallbackRow | null> {
+  return db
+    .prepare("SELECT * FROM callbacks WHERE twilio_call_sid = ?")
+    .bind(twilioCallSid)
+    .first<CallbackRow>();
 }
 
 export async function getLatestCallback(
@@ -401,9 +443,11 @@ export async function updateCallback(
 export async function deletePlaybillData(
   db: D1Database,
   token: string,
+  ownerToken: string,
 ): Promise<boolean> {
   const playbill = await getPlaybillByToken(db, token);
   if (!playbill) return false;
+  if (!ownerToken || playbill.owner_token !== ownerToken) return false;
   await db.prepare("DELETE FROM notes WHERE caller_id = ?").bind(playbill.caller_id).run();
   await db.prepare("DELETE FROM callbacks WHERE caller_id = ?").bind(playbill.caller_id).run();
   await db

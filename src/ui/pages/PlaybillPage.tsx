@@ -23,6 +23,7 @@ function formatDate(value: string | null): string {
 export function PlaybillPage() {
   const path = usePath();
   const token = path.startsWith("/p/") ? decodeURIComponent(path.slice(3)) : "";
+  const ownerToken = new URLSearchParams(window.location.search).get("owner") || "";
   const [playbill, setPlaybill] = useState<PublicPlaybill | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [copied, setCopied] = useState(false);
@@ -34,7 +35,7 @@ export function PlaybillPage() {
       return;
     }
     setStatus("loading");
-    fetchPlaybill(token)
+    fetchPlaybill(token, ownerToken || undefined)
       .then((value) => {
         if (cancelled) return;
         if (!value) {
@@ -50,11 +51,12 @@ export function PlaybillPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, setStatus]);
+  }, [token, ownerToken]);
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      const publicUrl = `${window.location.origin}/p/${encodeURIComponent(token)}`;
+      await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -63,8 +65,9 @@ export function PlaybillPage() {
   }
 
   async function removePlaybill() {
+    if (!ownerToken) return;
     if (!window.confirm("Delete this playbill and its notes? This cannot be undone.")) return;
-    const ok = await deletePlaybill(token);
+    const ok = await deletePlaybill(token, ownerToken);
     if (ok) navigate("/");
   }
 
@@ -114,7 +117,9 @@ export function PlaybillPage() {
         ? "Opening night · called"
         : opening.status === "scheduled"
           ? "Opening night · scheduled"
-          : "In previews";
+          : opening.status === "failed"
+            ? "Opening night · failed"
+            : "In previews";
 
   return (
     <div className="stage-page">
@@ -150,14 +155,18 @@ export function PlaybillPage() {
                   ? "Julian has your time."
                   : opening.status === "called"
                     ? "The call is on its way."
-                    : "No callback booked yet."}
+                    : opening.status === "failed"
+                      ? "The callback didn't connect."
+                      : "No callback booked yet."}
             </h2>
             <p className="opening-card__line">
               {opening.status === "scheduled" && opening.scheduledFor
                 ? `Scheduled for ${formatDate(opening.scheduledFor)}.`
                 : opening.status === "done"
                   ? "He performed the final scene with your notes. The playbill is yours."
-                  : "Call the stage door, give Julian a note, and ask him to ring you for opening night."}
+                  : opening.status === "failed"
+                    ? "The call was not answered. Call the stage door to try again; nothing was marked as done."
+                    : "Call the stage door, give Julian a note, and ask him to ring you for opening night."}
             </p>
           </div>
           <div className="opening-card__actions">
@@ -167,9 +176,11 @@ export function PlaybillPage() {
             <button className="button button--ghost button--small" type="button" onClick={() => window.print()}>
               Print
             </button>
-            <button className="button button--ghost button--small button--danger" type="button" onClick={removePlaybill}>
-              Delete playbill
-            </button>
+            {playbill.ownerView ? (
+              <button className="button button--ghost button--small button--danger" type="button" onClick={removePlaybill}>
+                Delete playbill
+              </button>
+            ) : null}
           </div>
         </section>
 

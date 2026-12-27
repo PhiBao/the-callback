@@ -5,6 +5,7 @@ import type { CallRow, CallbackRow, CallerRow, NoteRow, PlaybillRow } from "../s
 const playbill: PlaybillRow = {
   id: "token123",
   caller_id: "caller1",
+  owner_token: "owner-secret",
   opening_night_call_id: null,
   created_at: 1000,
 };
@@ -19,6 +20,7 @@ const caller: CallerRow = {
   opening_night_status: "scheduled",
   created_at: 1000,
   last_call_at: 2000,
+  sms_consent: 1,
 };
 
 const notes: NoteRow[] = [
@@ -61,6 +63,7 @@ const calls: CallRow[] = [
     ]),
     latency_json: "{}",
     error: null,
+    scene_performed: 1,
   },
   {
     id: "call2",
@@ -84,6 +87,7 @@ const calls: CallRow[] = [
     ]),
     latency_json: "{}",
     error: null,
+    scene_performed: 1,
   },
 ];
 
@@ -98,12 +102,14 @@ const callback: CallbackRow = {
   last_error: null,
   created_at: 2000,
   updated_at: 2000,
+  consent_source: "web_form",
 };
 
 describe("public playbill", () => {
   it("returns notes, applied lines, and transcript excerpts without PII", () => {
     const result = buildPublicPlaybill({ playbill, caller, notes, calls, callback });
-    expect(result.outsideEar).toBe("Sam");
+    expect(result.outsideEar).toBe("Outside Ear");
+    expect(result.ownerView).toBe(false);
     expect(result.notes[0].rawText).toBe("Play the refrain softer.");
     expect(result.notes[0].appliedText).toContain("[softly]");
     expect(result.openingNight.status).toBe("scheduled");
@@ -118,13 +124,27 @@ describe("public playbill", () => {
     );
   });
 
-  it("falls back to You when no name is stored", () => {
+  it("shows the owner name only in owner view", () => {
+    const result = buildPublicPlaybill({
+      playbill,
+      caller: { ...caller, display_name: "Sam" },
+      notes: [],
+      calls: [],
+      callback: null,
+      ownerView: true,
+    });
+    expect(result.outsideEar).toBe("Sam");
+    expect(result.ownerView).toBe(true);
+  });
+
+  it("falls back to You in owner view when no name is stored", () => {
     const result = buildPublicPlaybill({
       playbill,
       caller: { ...caller, display_name: null },
       notes: [],
       calls: [],
       callback: null,
+      ownerView: true,
     });
     expect(result.outsideEar).toBe("You");
     expect(result.openingNight.status).toBe("scheduled");

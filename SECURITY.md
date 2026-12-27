@@ -22,7 +22,8 @@
 - **Inbound calls:** any caller can dial the stage door, subject to per-caller and global daily caps and a max call duration.
 - **Notes:** only the server can write notes; caller text is validated against a fixed target/direction enum and stored verbatim as raw text.
 - **Outbound calls:** only callback records created through the origin-checked, demo-code-protected `POST /api/callback` (or an in-call promise parsed by the server) can trigger Twilio `Calls.json`. Caller speech can never supply an arbitrary destination number.
-- **Playbill:** public via an unguessable random token; contains notes, applied lines, and assistant-only transcript excerpts. It does not contain phone numbers, caller keys, caller speech, or secrets. Deletion requires an explicit confirmation body and removes notes, callbacks, transcripts, playbill, and caller PII.
+- **Playbill:** public read via an unguessable random token; contains notes, applied lines, and assistant-only transcript excerpts. It does not contain phone numbers, caller keys, caller speech, or secrets; the caller's name is shown only in owner view. Deletion requires the separate owner token, an explicit confirmation body, and removes notes, callbacks, transcripts, playbill, and caller PII. The callback API returns a receipt only, never an existing playbill URL.
+- **Consent:** SMS playbill delivery requires a durable `sms_consent` flag set only by an explicit in-call yes; callback scheduling requires an explicit web-form consent checkbox or an in-call request and records `consent_source`. Declined, abandoned, and early-ended calls do not advance scenes or trigger SMS.
 - **Browser calls:** short-lived HS256 Access Tokens (1 hour) with an `identity` grant and a `voice.outgoing.application_sid` grant for the TwiML App; rate-limited by IP.
 
 ## Abuse cases and controls
@@ -60,3 +61,5 @@
 - The public demo code is shared with judges; caps limit damage but do not make the trigger private.
 - No authentication for the inbound number; anyone can call and consume minutes up to the caps.
 - Browser call requires microphone permission; the fallback is the phone number.
+- Pause is encoded as an ellipsis before the target line; the audible effect has not yet been judged by independent listeners.
+- Outbound callback delivery outcomes depend on Twilio status callbacks; a lost callback may leave the playbill showing “scheduled/called” until reconciled.

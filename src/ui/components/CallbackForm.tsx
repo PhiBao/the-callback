@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 
 interface CallbackSuccess {
   scheduledFor: string;
-  playbillUrl: string;
 }
 
 export function CallbackForm() {
@@ -28,7 +27,7 @@ export function CallbackForm() {
       const response = await fetch("/api/callback", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ phone, demoCode, minutes: Number(minutes) }),
+        body: JSON.stringify({ phone, demoCode, minutes: Number(minutes), consent }),
       });
       const payload = (await response.json()) as Partial<CallbackSuccess> & { error?: string };
       if (!response.ok) {
@@ -38,7 +37,6 @@ export function CallbackForm() {
       }
       setSuccess({
         scheduledFor: payload.scheduledFor || "",
-        playbillUrl: payload.playbillUrl || "",
       });
       setStatus("success");
     } catch {
@@ -127,13 +125,8 @@ export function CallbackForm() {
                 hour: "numeric",
                 minute: "2-digit",
               })}
-              .
+              . Your playbill will be texted after the call if you consented on the line.
             </p>
-            {success.playbillUrl ? (
-              <a href={success.playbillUrl.replace(/^https?:\/\/[^/]+/, "")}>
-                Open your playbill
-              </a>
-            ) : null}
           </div>
         ) : null}
       </form>

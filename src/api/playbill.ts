@@ -14,6 +14,7 @@ import {
 } from "../db/queries";
 import { parseTranscript } from "../call/transcript";
 import { PLAY_META } from "../call/script";
+import { timingSafeEqual } from "../lib/crypto";
 
 export interface PublicPlaybillNote {
   id: string;
@@ -37,6 +38,7 @@ export interface PublicPlaybill {
   id: string;
   play: { title: string; actor: string };
   outsideEar: string;
+  ownerView: boolean;
   notes: PublicPlaybillNote[];
   openingNight: {
     status: string;
@@ -57,8 +59,9 @@ export function buildPublicPlaybill(input: {
   notes: NoteRow[];
   calls: CallRow[];
   callback: CallbackRow | null;
+  ownerView?: boolean;
 }): PublicPlaybill {
-  const { playbill, caller, notes, calls, callback } = input;
+  const { playbill, caller, notes, calls, callback, ownerView = false } = input;
   const noteTargets = new Set<string>(notes.map((note) => note.target_line_id));
   const transcripts = calls
     .map((call) => {
@@ -84,7 +87,8 @@ export function buildPublicPlaybill(input: {
   return {
     id: playbill.id,
     play: { title: PLAY_META.title, actor: PLAY_META.actor },
-    outsideEar: caller.display_name?.trim() || "You",
+    outsideEar: ownerView ? caller.display_name?.trim() || "You" : "Outside Ear",
+    ownerView,
     notes: notes.map((note) => ({
       id: note.id,
       sceneId: note.scene_id,
@@ -115,6 +119,9 @@ export async function handlePlaybill(
     if (!playbill) {
       return Response.json({ error: "Playbill not found" }, { status: 404 });
     }
+    const url = new URL(request.url);
+    const ownerToken = url.searchParams.get("owner") || "";
+    const ownerView = Boolean(ownerToken && timingSafeEqual(ownerToken, playbill.owner_token));
     const caller = await getCallerById(env.DB, playbill.caller_id);
     if (!caller) {
       return Response.json({ error: "Playbill not found" }, { status: 404 });
@@ -122,23 +129,37 @@ export async function handlePlaybill(
     const notes = await listNotes(env.DB, caller.id);
     const calls = await listCallsByCaller(env.DB, caller.id);
     const callback = await getLatestCallback(env.DB, caller.id);
-    const publicPlaybill = buildPublicPlaybill({ playbill, caller, notes, calls, callback });
+    const publicPlaybill = buildPublicPlaybill({
+      playbill,
+      caller,
+      notes,
+      calls,
+      callback,
+      ownerView,
+    });
     return Response.json(publicPlaybill, {
       headers: { "cache-control": "no-store" },
     });
   }
 
   if (request.method === "POST") {
-    let body: { confirm?: string } = {};
+    let body: { confirm?: string; ownerToken?: string } = {};
     try {
-      body = (await request.json()) as { confirm?: string };
+      body = (await request.json()) as { confirm?: string; ownerToken?: string };
     } catch {
       return Response.json({ error: "Invalid request" }, { status: 400 });
     }
     if (body.confirm !== "delete") {
       return Response.json({ error: "Confirmation required" }, { status: 400 });
     }
-    const deleted = await deletePlaybillData(env.DB, token);
+    const playbill = await getPlaybillByToken(env.DB, token);
+    if (!playbill) {
+      return Response.json({ error: "Playbill not found" }, { status: 404 });
+    }
+    if (!body.ownerToken || !timingSafeEqual(body.ownerToken, playbill.owner_token)) {
+      return Response.json({ error: "Owner permission required" }, { status: 403 });
+    }
+    const deleted = await deletePlaybillData(env.DB, token, body.ownerToken);
     if (!deleted) {
       return Response.json({ error: "Playbill not found" }, { status: 404 });
     }

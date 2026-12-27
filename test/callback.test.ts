@@ -22,6 +22,7 @@ describe("callback request validation", () => {
     const parsed = CallbackRequestSchema.safeParse({
       phone: "+14155550123",
       demoCode: "ABC123",
+      consent: true,
     });
     expect(parsed.success).toBe(true);
     if (parsed.success) expect(parsed.data.minutes).toBe(2);
@@ -29,16 +30,24 @@ describe("callback request validation", () => {
 
   it("rejects local numbers, missing codes, and out-of-range minutes", () => {
     expect(
-      CallbackRequestSchema.safeParse({ phone: "555-0100", demoCode: "ABC123" }).success,
+      CallbackRequestSchema.safeParse({ phone: "555-0100", demoCode: "ABC123", consent: true }).success,
     ).toBe(false);
     expect(
-      CallbackRequestSchema.safeParse({ phone: "+14155550123", demoCode: "" }).success,
+      CallbackRequestSchema.safeParse({ phone: "+14155550123", demoCode: "", consent: true }).success,
     ).toBe(false);
     expect(
       CallbackRequestSchema.safeParse({
         phone: "+14155550123",
         demoCode: "ABC123",
         minutes: 0,
+        consent: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      CallbackRequestSchema.safeParse({
+        phone: "+14155550123",
+        demoCode: "ABC123",
+        consent: false,
       }).success,
     ).toBe(false);
   });

@@ -20,8 +20,9 @@ export function telHref(phoneNumber: string): string {
   return `tel:${phoneNumber.replace(/[^\d+]/g, "")}`;
 }
 
-export async function fetchPlaybill(token: string) {
-  const response = await fetch(`/api/playbill/${encodeURIComponent(token)}`, {
+export async function fetchPlaybill(token: string, ownerToken?: string) {
+  const query = ownerToken ? `?owner=${encodeURIComponent(ownerToken)}` : "";
+  const response = await fetch(`/api/playbill/${encodeURIComponent(token)}${query}`, {
     headers: { accept: "application/json" },
   });
   if (response.status === 404) return null;
@@ -29,11 +30,11 @@ export async function fetchPlaybill(token: string) {
   return (await response.json()) as import("../api/playbill").PublicPlaybill;
 }
 
-export async function deletePlaybill(token: string): Promise<boolean> {
+export async function deletePlaybill(token: string, ownerToken: string): Promise<boolean> {
   const response = await fetch(`/api/playbill/${encodeURIComponent(token)}`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ confirm: "delete" }),
+    body: JSON.stringify({ confirm: "delete", ownerToken }),
   });
   return response.ok;
 }
