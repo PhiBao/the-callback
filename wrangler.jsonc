@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "the-callback-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "be92796c-925d-4cef-8335-51c7fe16cf19",
       "migrations_dir": "migrations"
     }
   ],
@@ -41,6 +41,14 @@
     }
   ],
   "vars": {
-    "ENVIRONMENT": "development"
+    "ENVIRONMENT": "production",
+    "PUBLIC_BASE_URL": "https://the-callback.kiter0211.workers.dev",
+    "APP_ORIGIN": "https://the-callback.kiter0211.workers.dev",
+    "MAX_CALLS_PER_DAY": "60",
+    "MAX_CALLBACKS_PER_DAY": "20",
+    "MAX_CALLS_PER_CALLER_PER_DAY": "6",
+    "MAX_CALLBACKS_PER_PHONE_PER_DAY": "2",
+    "MAX_CALLBACK_REQUESTS_PER_IP_PER_DAY": "5",
+    "MAX_CALL_MINUTES": "7"
   }
 }
