@@ -16,6 +16,7 @@ import { callerKeyFor, isPhoneIdentifier } from "./lib/identity";
 import { placeOutboundCall } from "./twilio/outbound";
 import { callbackFailureDecision } from "./call/callbacks";
 import { getPublicConfig } from "./api/config";
+import { handleVoiceToken } from "./api/voiceToken";
 
 export { CallSession } from "./call/session";
 
@@ -205,6 +206,10 @@ export default {
 
     if (url.pathname === "/api/config" && request.method === "GET") {
       return Response.json(getPublicConfig(env));
+    }
+
+    if (url.pathname === "/api/voice-token" && request.method === "GET") {
+      return handleVoiceToken(request, env);
     }
 
     if (env.ASSETS) {
