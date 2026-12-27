@@ -1,6 +1,14 @@
 import type { Env, ExecutionContext } from "./env";
 import { signCapability, validateTwilioSignature } from "./twilio/signature";
 import { buildRelayTwiML } from "./twilio/twiml";
+import {
+  findOrCreateCaller,
+  getCallByTwilioSid,
+  getOrCreatePlaybill,
+  insertCall,
+  updateCaller,
+} from "./db/queries";
+import { callerKeyFor, isPhoneIdentifier } from "./lib/identity";
 
 export { CallSession } from "./call/session";
 
@@ -54,23 +62,49 @@ export default {
         signature,
       );
       if (!valid) {
-        console.log("twilio_signature_invalid", {
-          signedUrl: publicUrl(request, env),
-          requestUrl: request.url,
-        });
         return new Response("Forbidden", { status: 403 });
       }
 
-      const callId = crypto.randomUUID();
+      const mode = url.searchParams.get("mode") === "opening" ? "opening" : "rehearsal";
+      const from = (params.From || "").trim();
+      const to = (params.To || "").trim();
+      const callSid = (params.CallSid || "").trim();
+      const directionRaw = (params.Direction || "inbound").trim();
+      const direction: "inbound" | "outbound" = directionRaw.startsWith("outbound")
+        ? "outbound"
+        : "inbound";
+
+      const identifier = mode === "opening" ? to : from;
+      if (!identifier) return new Response("Missing caller", { status: 400 });
+
+      const callerKey = await callerKeyFor(env.CALLER_HMAC_SECRET, identifier);
+      const phone = isPhoneIdentifier(identifier) ? identifier : null;
+      const caller = await findOrCreateCaller(env.DB, {
+        callerKey,
+        phoneE164: phone,
+      });
+      await getOrCreatePlaybill(env.DB, caller.id);
+      await updateCaller(env.DB, caller.id, { last_call_at: Date.now() });
+
+      const existing = callSid ? await getCallByTwilioSid(env.DB, callSid) : null;
+      const call =
+        existing ??
+        (await insertCall(env.DB, {
+          callerId: caller.id,
+          twilioCallSid: callSid || null,
+          direction,
+          mode,
+        }));
+      const callId = call.id;
       const token = await signCapability(env.CALLER_HMAC_SECRET, callId);
       const origin = publicOrigin(request, env);
-      const wsUrl = `${origin.replace(/^http/, "ws")}/ws?call=${encodeURIComponent(callId)}&token=${encodeURIComponent(token)}&mode=rehearsal`;
+      const wsUrl = `${origin.replace(/^http/, "ws")}/ws?call=${encodeURIComponent(callId)}&token=${encodeURIComponent(token)}&mode=${mode}`;
       const twiml = buildRelayTwiML({
         wsUrl,
         actionUrl: `${origin}/twilio/connect-end`,
         callId,
         token,
-        mode: "rehearsal",
+        mode,
       });
       return new Response(twiml, {
         status: 200,
@@ -110,6 +144,20 @@ export default {
       return new Response("<Response/>", {
         status: 200,
         headers: { "content-type": "text/xml; charset=utf-8" },
+      });
+    }
+
+    if (url.pathname === "/api/config" && request.method === "GET") {
+      return Response.json({
+        phoneNumber: env.TWILIO_PHONE_NUMBER,
+        play: {
+          title: "The Second Hand",
+          actor: "Julian Marsh",
+          playwright: "Julian Marsh",
+          character: "Elias Ward",
+        },
+        callbackCodeRequired: true,
+        maxCallMinutes: Number(env.MAX_CALL_MINUTES || 7),
       });
     }
 

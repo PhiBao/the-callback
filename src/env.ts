@@ -3,6 +3,8 @@ export interface Env {
   DB: D1Database;
   CALL_SESSION: DurableObjectNamespace;
   AI: Ai;
+  CF_AI_API_TOKEN?: string;
+  CF_ACCOUNT_ID?: string;
   TWILIO_ACCOUNT_SID: string;
   TWILIO_API_KEY_SID: string;
   TWILIO_API_KEY_SECRET: string;

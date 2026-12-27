@@ -182,6 +182,19 @@ export async function updateCall(
     .run();
 }
 
+export async function countCompletedRehearsals(
+  db: D1Database,
+  callerId: string,
+): Promise<number> {
+  const row = await db
+    .prepare(
+      "SELECT COUNT(*) AS count FROM calls WHERE caller_id = ? AND mode = 'rehearsal' AND status = 'completed'",
+    )
+    .bind(callerId)
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
+
 export async function insertNote(
   db: D1Database,
   input: {
