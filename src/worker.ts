@@ -19,6 +19,7 @@ import { getPublicConfig } from "./api/config";
 import { handleVoiceToken } from "./api/voiceToken";
 import { handlePlaybill } from "./api/playbill";
 import { handleCallback } from "./api/callback";
+import { handleProof } from "./api/proof";
 import { checkRateLimits, createD1RateLimitStore, rateLimitKey } from "./db/rateLimit";
 import { sha256Base64Url } from "./lib/crypto";
 
@@ -240,6 +241,10 @@ export default {
 
     if (url.pathname === "/api/callback" && request.method === "POST") {
       return handleCallback(request, env);
+    }
+
+    if (url.pathname === "/api/proof" && request.method === "GET") {
+      return handleProof();
     }
 
     if (env.ASSETS) {

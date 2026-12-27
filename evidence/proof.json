@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-27T05:44:00Z",
+  "build": "local Worker + D1 + Durable Object + Workers AI REST fallback",
+  "decidingTest": {
+    "cases": 3,
+    "treatmentPassed": 3,
+    "baselinePassed": 0,
+    "openingNightCallback": {
+      "passed": 1,
+      "total": 1,
+      "mode": "self-call loop; protocol logs confirmed opening mode + scene 3; audio not human-judged"
+    },
+    "firstTimeCallers": {
+      "status": "not_run",
+      "note": "Requires consenting humans; do not claim observed retention."
+    },
+    "evidencePath": "evidence/deciding-test/"
+  },
+  "latency": {
+    "status": "local-protocol-only",
+    "note": "Local Conversation Relay protocol against Wrangler; Workers AI via REST fallback, not live PSTN. Production binding and live latency still to be measured.",
+    "noteReplyMs": [1577, 1899, 2127, 2255],
+    "noteReplyMedianMs": 2013,
+    "noteReplyP95Ms": 2255,
+    "setupToFirstTextMedianMs": 4,
+    "n": 4
+  },
+  "tests": {
+    "files": 11,
+    "passed": 50,
+    "command": "pnpm test"
+  },
+  "limits": [
+    "No human first-time caller test has been run.",
+    "No call audio is recorded; evidence is transcript/protocol logs.",
+    "Opening-night callback success was verified with a self-call loop, not a human answering.",
+    "Local AI uses the Workers AI REST endpoint because the Wrangler local binding is unavailable; production uses the binding.",
+    "Browser call was verified with a fake microphone; human speech quality is unverified."
+  ]
+}
