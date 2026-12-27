@@ -11,6 +11,20 @@
   "observability": {
     "enabled": true
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CALL_SESSION",
+        "class_name": "CallSession"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CallSession"]
+    }
+  ],
   "vars": {
     "ENVIRONMENT": "development"
   }
