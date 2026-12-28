@@ -19,4 +19,4 @@
 - Mandatory public YouTube video under 3 minutes: **not made**; founder decision / Gate 3 blocker.
 - Human first-time caller, independent listener, human-answered callback, and real-phone SMS receipt: **not run**.
 
-**Nothing has been submitted.**
+**Submitted 2026-12-28 07:16:04 -05:00** — https://devpost.com/software/the-callback (submission id 1370162).
