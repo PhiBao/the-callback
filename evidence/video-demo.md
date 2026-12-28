@@ -3,6 +3,7 @@
 **Date:** 2026-12-28 UTC  
 **Tool:** `/home/kiter/open-video-demo` project `videos/the-callback`  
 **Local MP4:** `/home/kiter/open-video-demo/videos/the-callback/out/the-callback.mp4`  
+**Public YouTube:** https://youtu.be/0T9L5Swce7M  
 **Submission copy:** `/home/kiter/common/discovery/twilio-voice-ai-2026/build/submission/the-callback-demo.mp4` (+ `.srt`)  
 **Duration:** 124.52 seconds (under 3 minutes)  
 **Format:** 1920×1080, 30 fps, H.264 + AAC, 14.9 MB  
@@ -20,5 +21,5 @@
 - The browser call in the video was recorded with Chromium's fake microphone flags so the call could connect unattended; the video proves live signaling/transport and the live call UI, not human speech quality.
 - The playbill and proof pages show recorded protocol evidence, not audio recordings.
 - No human first-time caller test or independent listener test is shown.
-- The public YouTube upload is still pending founder action; the submission needs a public YouTube URL under 3 minutes.
+- Uploaded to public YouTube: https://youtu.be/0T9L5Swce7M (title: “The Callback | Twilio Voice AI Hackathon demo”).
 - The video was generated with `open-video-demo`; narration was written after loading the `humanizer` skill.

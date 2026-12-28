@@ -6,6 +6,7 @@
 **Stage door:** +1 804 315 1987  
 **Browser call:** https://the-callback.kiter0211.workers.dev/call  
 **Proof:** https://the-callback.kiter0211.workers.dev/proof  
+**Demo video:** https://youtu.be/0T9L5Swce7M  
 **Source:** https://github.com/PhiBao/the-callback  
 **Track:** Twilio Voice AI Hackathon — Track 2: The Voice-First NPC. No partner prizes.
 
@@ -153,7 +154,7 @@ Set production secrets with `wrangler secret put` (never commit them). The Twili
 - No call audio recordings are stored; transcripts/protocol logs are the evidence.
 - Browser and phone identities are separate by design; a browser call does not inherit phone memory.
 - Live mouth-to-ear latency has not been benchmarked; local protocol note-reply median 2,013 ms (n=4, Workers AI REST fallback) is not a PSTN measurement.
-- A 124-second 1080p demo video was rendered locally with `open-video-demo`; the public YouTube upload is pending founder action. The event requires a public YouTube video under 3 minutes.
+- Demo video: public YouTube, 124.52 seconds, 1080p: https://youtu.be/0T9L5Swce7M
 - No payments, ticketing, multi-character cast, user-generated plays, or social feed.
 
 ## Security and reliability
