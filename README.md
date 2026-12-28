@@ -1,6 +1,6 @@
 # The Callback
 
-**A fictional actor preparing for opening night remembers every note you give him and performs the finished scene for you.**
+**A fictional actor preparing for opening night remembers your notes and performs the finished scene for you.**
 
 **Live app:** https://the-callback.kiter0211.workers.dev  
 **Stage door:** +1 804 315 1987  
@@ -36,7 +36,7 @@ The full flow takes about 3–5 minutes on a call. The browser path needs microp
 
 **Why now.** Real-time voice agents, cross-call memory, and outbound calling now make a persistent, directable character possible on an ordinary phone line. Twilio Conversation Relay handles speech recognition, text-to-speech, turn-taking, and barge-in; the app owns the play, the note ledger, and the memory.
 
-**Key insight.** A character remembering your *name* is easy to fake; a character changing how he *acts a line* because of your note is specific, repeatable, and inspectable. The performance engine is deterministic; the model only handles Julian's conversation.
+**Key insight.** A character remembering your *name* is easy to fake; a character changing how he *acts a line* because of your note is specific, repeatable, and inspectable. All notes are kept in the playbill; for each target line, the latest accepted note governs the performance. The performance engine is deterministic; the model only handles Julian's conversation.
 
 ## User experience
 
