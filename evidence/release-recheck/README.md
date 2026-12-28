@@ -1,8 +1,8 @@
 # Wave 3 release recheck
 
 **Date:** 2026-12-27 UTC  
-**Code commit / BUILD_ID:** `9b12a0a` (Wave 3 fixes + public source link); deployed Worker version `af5d3746-c1e7-4bca-8c10-7d789a6a210c`; `/health` commit `9b12a0a`.  
-**Local main:** `5dc96b3` (deploy config commit after `9b12a0a`).
+**Code commit / BUILD_ID:** `63b67fc` (Wave 3 fixes + public source link); deployed Worker version `76683417-1b20-4d09-bfe1-1222a938e49c`; `/health` commit `63b67fc`.  
+**Local main:** `21fad8e` (deploy config commit after `63b67fc`).
 
 ## Rechecked
 - `pnpm typecheck`, `pnpm test` — 12 files / 53 tests, passing.

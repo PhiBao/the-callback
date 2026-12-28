@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-27 UTC  
 **Worker:** https://the-callback.kiter0211.workers.dev  
-**Code commit / BUILD_ID:** `9b12a0a` (`/health` returns `commit: "9b12a0a"`)  
-**Wave 3 deploy version ID:** `af5d3746-c1e7-4bca-8c10-7d789a6a210c`  
+**Code commit / BUILD_ID:** `63b67fc` (`/health` returns `commit: "9b12a0a"`)  
+**Wave 3 deploy version ID:** `76683417-1b20-4d09-bfe1-1222a938e49c`  
 **D1 database:** `the-callback-db` (`be92796c-925d-4cef-8335-51c7fe16cf19`), migrations `0001_init.sql` and `0002_owner_tokens_consent.sql` applied remotely.  
 **Twilio number Voice webhook:** `https://the-callback.kiter0211.workers.dev/twilio/voice`  
 **TwiML App Voice URL:** `https://the-callback.kiter0211.workers.dev/twilio/voice`
