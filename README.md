@@ -145,6 +145,7 @@ Set production secrets with `wrangler secret put` (never commit them). The Twili
 - `evidence/release-recheck/README.md` — Wave 3 recheck.
 - `evidence/proof.json` — summary served at `/proof`.
 - `evidence/ui-review/` — desktop/mobile screenshots and UI review notes.
+- `evidence/video-demo.md` — local demo video details, QA result, and limits.
 
 **Known limits / not proven:**
 - No human first-time caller test (≥2/3 uncoached) yet.
@@ -152,7 +153,7 @@ Set production secrets with `wrangler secret put` (never commit them). The Twili
 - No call audio recordings are stored; transcripts/protocol logs are the evidence.
 - Browser and phone identities are separate by design; a browser call does not inherit phone memory.
 - Live mouth-to-ear latency has not been benchmarked; local protocol note-reply median 2,013 ms (n=4, Workers AI REST fallback) is not a PSTN measurement.
-- No video has been made; the event requires a public YouTube video under 3 minutes. Founder decision; surface at Gate 3.
+- A 124-second 1080p demo video was rendered locally with `open-video-demo`; the public YouTube upload is pending founder action. The event requires a public YouTube video under 3 minutes.
 - No payments, ticketing, multi-character cast, user-generated plays, or social feed.
 
 ## Security and reliability
